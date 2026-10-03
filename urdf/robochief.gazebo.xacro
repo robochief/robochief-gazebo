@@ -1,0 +1,194 @@
+<?xml version="1.0"?>
+<robot name="robochief" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- Sim robot: robochief_description's meshes AND its CAD geometry (wheels
+       of radius 0.05 at 0.195 m), so the wheels sit in the body's openings.
+       The sim controller params match (controllers_sim.yaml,
+       controllers_formation.yaml). NOTE the real robot's controllers.yaml
+       says 0.0485 / 0.165; which one the hardware really has is open. -->
+  <!-- hardware: "gazebo" (gazebo_ros2_control) or "mock" (mock_components,
+       robochief_formation's kinematic sim).
+       namespace: empty for the single-robot warehouse sim. Set (rc00, rc01..)
+       for a formation member, which changes four things:
+         - base_footprint root: the formation estimator publishes
+           map -> <ns>/base_footprint (controllers run publish_tf false).
+           The single robot has no such link: there omni_drive_controller
+           parents base_link from odom itself.
+         - gazebo_ros2_control lives in /<ns> with wildcard-keyed params.
+         - <ns>/odom_gt: Gazebo ground truth, the sim stand-in for Vicon.
+         - no lidar: the payload rides where it would sit.
+       Mock robots are always formation members. -->
+  <xacro:arg name="hardware" default="gazebo"/>
+  <xacro:arg name="namespace" default=""/>
+  <xacro:property name="hardware" value="$(arg hardware)"/>
+  <xacro:property name="ns" value="$(arg namespace)"/>
+  <xacro:property name="member" value="${hardware == 'mock' or ns != ''}"/>
+
+  <xacro:property name="wheel_radius" value="0.05"/>
+  <xacro:property name="base_radius" value="0.195"/>
+  <!-- base_link sits 5 cm above the wheel axles, as in robochief.urdf.xacro -->
+  <xacro:property name="axle_z" value="-0.05"/>
+  <xacro:property name="ground_z" value="${axle_z - wheel_radius}"/>
+  <xacro:property name="body_radius" value="0.22"/>
+  <xacro:property name="body_bottom" value="0.013"/>  <!-- above ground -->
+  <xacro:property name="body_top" value="0.1175"/>
+  <xacro:property name="mesh_dir" value="file://$(find robochief_description)/urdf/meshes"/>
+
+  <xacro:if value="${member}">
+    <link name="base_footprint"/>
+    <joint name="base_footprint_joint" type="fixed">
+      <parent link="base_footprint"/>
+      <child link="base_link"/>
+      <origin xyz="0 0 ${-ground_z}"/>
+    </joint>
+  </xacro:if>
+
+  <link name="base_link">
+    <visual>
+      <!-- OBJ is in cm with its origin on the ground below the body centre -->
+      <origin xyz="0 0 ${ground_z}"/>
+      <geometry>
+        <mesh filename="${mesh_dir}/base/RoboChief.obj" scale="0.01 0.01 0.01"/>
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${ground_z + (body_bottom + body_top) / 2}"/>
+      <geometry>
+        <cylinder radius="${body_radius}" length="${body_top - body_bottom}"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="5.0"/>
+      <inertia ixx="0.050" ixy="0.0" ixz="0.0" iyy="0.050" iyz="0.0" izz="0.070"/>
+    </inertial>
+  </link>
+
+  <!-- Joint frame local Z points radially outward (rpy 0 pi/2 angle), axis
+       0 0 -1: same convention as robochief.urdf.xacro, which the kiwi
+       kinematics' signs depend on. -->
+  <xacro:macro name="omni_wheel" params="n angle">
+    <link name="wheel_${n}_link">
+      <visual>
+        <!-- mesh axle is its y; offset compensates the export's 3 mm width shift -->
+        <origin xyz="0 0 0.003" rpy="${pi/2} 0 0"/>
+        <geometry>
+          <mesh filename="${mesh_dir}/wheels/Wheel.obj" scale="0.01 0.01 0.01"/>
+        </geometry>
+      </visual>
+      <collision>
+        <geometry><cylinder radius="${wheel_radius}" length="0.03"/></geometry>
+      </collision>
+      <inertial>
+        <mass value="0.3"/>
+        <inertia ixx="0.001" ixy="0.0" ixz="0.0" iyy="0.001" iyz="0.0" izz="0.001"/>
+      </inertial>
+    </link>
+    <joint name="wheel_${n}_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="wheel_${n}_link"/>
+      <origin xyz="${base_radius * cos(angle)} ${base_radius * sin(angle)} ${axle_z}"
+              rpy="0 ${pi/2} ${angle}"/>
+      <axis xyz="0 0 -1"/>
+    </joint>
+    <!-- Omni wheel without rollers: anisotropic friction. fdir1 is the axle
+         (local Z); mu1 ~0 along it lets the wheel slide sideways like its
+         rollers would, mu2 grips in the rolling direction. -->
+    <gazebo reference="wheel_${n}_link">
+      <mu1>0.0</mu1>
+      <mu2>1.0</mu2>
+      <fdir1>0 0 1</fdir1>
+      <kp>1e6</kp>
+      <kd>100</kd>
+      <minDepth>0.001</minDepth>
+    </gazebo>
+  </xacro:macro>
+  <xacro:omni_wheel n="1" angle="0"/>
+  <xacro:omni_wheel n="2" angle="${2*pi/3}"/>
+  <xacro:omni_wheel n="3" angle="${4*pi/3}"/>
+
+  <xacro:include filename="$(find robochief_ros2_control)/description/robochief.ros2_control.xacro"/>
+  <xacro:robochief_ros2_control use_gazebo="${hardware == 'gazebo'}"
+                                use_mock_hardware="${hardware == 'mock'}"/>
+
+  <!-- controller_manager runs inside gzserver. -->
+  <xacro:unless value="${member}">
+    <!-- Single robot: real-robot params plus the sim overrides. -->
+    <gazebo>
+      <plugin name="gazebo_ros2_control" filename="libgazebo_ros2_control.so">
+        <parameters>$(find robochief_ros2_control)/config/controllers.yaml</parameters>
+        <parameters>$(find robochief_gazebo)/config/controllers_sim.yaml</parameters>
+      </plugin>
+    </gazebo>
+  </xacro:unless>
+  <xacro:if value="${member}">
+    <gazebo>
+      <plugin name="gazebo_ros2_control" filename="libgazebo_ros2_control.so">
+        <ros><namespace>/${ns}</namespace></ros>
+        <parameters>$(find robochief_gazebo)/config/controllers_formation.yaml</parameters>
+      </plugin>
+      <plugin name="ground_truth" filename="libgazebo_ros_p3d.so">
+        <ros>
+          <namespace>/${ns}</namespace>
+          <remapping>odom:=odom_gt</remapping>
+        </ros>
+        <!-- not base_link: URDF->SDF merges it into base_footprint (fixed joint) -->
+        <body_name>base_footprint</body_name>
+        <frame_name>world</frame_name>
+        <update_rate>50</update_rate>
+      </plugin>
+    </gazebo>
+  </xacro:if>
+
+  <!-- Sim-only 2D lidar on top of the body (no real mount position known yet). -->
+  <xacro:unless value="${member}">
+  <link name="laser_link">
+    <visual>
+      <geometry><cylinder radius="0.035" length="0.04"/></geometry>
+    </visual>
+    <inertial>
+      <mass value="0.1"/>
+      <inertia ixx="1e-4" ixy="0" ixz="0" iyy="1e-4" iyz="0" izz="1e-4"/>
+    </inertial>
+  </link>
+  <joint name="laser_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="laser_link"/>
+    <origin xyz="0 0 ${ground_z + body_top + 0.02}"/>
+  </joint>
+  <gazebo reference="laser_link">
+    <sensor name="lidar" type="ray">
+      <always_on>true</always_on>
+      <visualize>true</visualize>
+      <update_rate>10</update_rate>
+      <ray>
+        <scan>
+          <horizontal>
+            <samples>360</samples>
+            <resolution>1</resolution>
+            <min_angle>-3.14159</min_angle>
+            <max_angle>3.14159</max_angle>
+          </horizontal>
+        </scan>
+        <range>
+          <min>0.12</min>
+          <max>12.0</max>
+          <resolution>0.01</resolution>
+        </range>
+        <noise>
+          <type>gaussian</type>
+          <mean>0.0</mean>
+          <stddev>0.01</stddev>
+        </noise>
+      </ray>
+      <plugin name="lidar_plugin" filename="libgazebo_ros_ray_sensor.so">
+        <ros>
+          <remapping>~/out:=scan</remapping>
+        </ros>
+        <output_type>sensor_msgs/LaserScan</output_type>
+        <frame_name>laser_link</frame_name>
+      </plugin>
+    </sensor>
+  </gazebo>
+  </xacro:unless>
+
+</robot>

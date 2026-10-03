@@ -1,0 +1,12 @@
+# Overrides on top of robochief_ros2_control/config/controllers.yaml for Gazebo.
+controller_manager:
+  ros__parameters:
+    update_rate: 100
+
+omni_drive_controller:
+  ros__parameters:
+    # No Crazyflie in sim; claiming imu/* would fail activation.
+    closed_loop_yaw: false
+    # The sim robot is built to the CAD (robochief.gazebo.xacro).
+    wheel_radius: 0.05
+    base_radius: 0.195
