@@ -19,7 +19,7 @@ Robochief in Gazebo Classic 11 (ROS 2 Humble).
 **Requires**
 - robochief-ros2-control, branch `rc08-nav` (54b92d7 or later): the `use_gazebo`
   GazeboSystem hardware branch in `description/robochief.ros2_control.xacro`.
-- robochief_description (meshes).
+- robochief_description (meshes): gitlab.tu-dortmund.de/flw/robochief/robochief-description, `main`.
 - small_warehouse_world (github.com/FLW-TUDO/small-warehouse-world, `ros2-devel`), built in
   a sibling workspace and sourced before this one.
 - Humble: gazebo_ros_pkgs, gazebo_ros2_control, nav2, slam_toolbox.
