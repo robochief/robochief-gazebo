@@ -4,7 +4,7 @@ import re
 import xacro
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, RegisterEventHandler
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction, RegisterEventHandler
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
@@ -42,17 +42,16 @@ def generate_launch_description():
     # "<!-- ToDo: further sensors...") are the only source of that pattern —
     # comments have no runtime effect, so strip them rather than rewording.
     xacro_path = os.path.join(gazebo_pkg, 'urdf', 'robochief.gazebo.xacro')
-    robot_description_content = xacro.process_file(xacro_path).toxml()
-    robot_description_content = re.sub(r'<!--.*?-->', '', robot_description_content, flags=re.S)
-    robot_description_content = ' '.join(robot_description_content.split())
-    robot_description = {'robot_description': robot_description_content}
-
-    robot_state_publisher_node = Node(
-        package='robot_state_publisher',
-        executable='robot_state_publisher',
-        parameters=[robot_description],
-        output='screen',
-    )
+    def robot_state_publisher(context):
+        urdf = xacro.process_file(
+            xacro_path, mappings={'rear_camera': LaunchConfiguration('rear_camera').perform(context)}).toxml()
+        urdf = re.sub(r'<!--.*?-->', '', urdf, flags=re.S)
+        return [Node(
+            package='robot_state_publisher',
+            executable='robot_state_publisher',
+            parameters=[{'robot_description': ' '.join(urdf.split())}],
+            output='screen',
+        )]
 
     spawn_entity_cmd = Node(
         package='gazebo_ros',
@@ -86,6 +85,7 @@ def generate_launch_description():
         DeclareLaunchArgument('x', default_value='0.0'),
         DeclareLaunchArgument('y', default_value='0.0'),
         DeclareLaunchArgument('yaw', default_value='0.0'),
+        DeclareLaunchArgument('rear_camera', default_value='d455', description='d455 | d435 | d405 | none'),
         DeclareLaunchArgument(
             'world',
             default_value=os.path.join(
@@ -93,7 +93,7 @@ def generate_launch_description():
                 'no_roof_small_warehouse.world'),
             description='Full path to the world file to load'),
         world_cmd,
-        robot_state_publisher_node,
+        OpaqueFunction(function=robot_state_publisher),
         spawn_entity_cmd,
         joint_state_broadcaster_spawner,
         RegisterEventHandler(

@@ -10,6 +10,7 @@ Robochief in Gazebo Classic 11 (ROS 2 Humble).
     namespaced gazebo_ros2_control, and `<ns>/odom_gt` ground truth instead of a lidar.
 - `robochief_warehouse.launch.py`: one robot with a 2D lidar in the
   no-roof small warehouse world (`small_warehouse_world`, from sim_ws).
+  - `rear_camera:=d455|d435|d405|none`: rear RealSense for docking, mounted as on rc08
 - `robochief_nav2_sim.launch.py`: the warehouse with Nav2.
   - `localization:=amcl|slam|odom`
   - Map: `maps/warehouse.yaml`

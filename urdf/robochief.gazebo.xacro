@@ -20,6 +20,8 @@
        Mock robots are always formation members. -->
   <xacro:arg name="hardware" default="gazebo"/>
   <xacro:arg name="namespace" default=""/>
+  <!-- rear_camera: d455 | d435 | d405 | none (single robot only) -->
+  <xacro:arg name="rear_camera" default="d455"/>
   <xacro:property name="hardware" value="$(arg hardware)"/>
   <xacro:property name="ns" value="$(arg namespace)"/>
   <xacro:property name="member" value="${hardware == 'mock' or ns != ''}"/>
@@ -189,6 +191,79 @@
       </plugin>
     </sensor>
   </gazebo>
+
+  <!-- Rear RealSense for docking, where rc08 has its D455: at the back edge of the top plate, facing
+       backward and upside down (base_link -> camera_link x -0.15, z 0.07, pitch pi). Names as
+       realsense2_camera: camera_link, camera_color_optical_frame, /camera/color/image_raw.
+       color + depth from one sensor: the depth has the colour camera's view and is clipped at the
+       model's minimum range. Blur is NOT simulated: a real fixed-focus D455/D435 gets soft close up. -->
+  <xacro:property name="cam" value="$(arg rear_camera)"/>
+  <!-- colour hfov (rad), min depth (m), colour offset y (m), housing depth width height (m) -->
+  <xacro:property name="cams" value="${dict(
+      d455=dict(hfov=1.571, zmin=0.40, dy=-0.059, py=0.0475, box='0.026 0.124 0.029'),
+      d435=dict(hfov=1.204, zmin=0.20, dy=0.015,  py=0.0175, box='0.025 0.090 0.025'),
+      d405=dict(hfov=1.466, zmin=0.07, dy=0.0,    py=0.009,  box='0.023 0.042 0.042'))}"/>
+  <xacro:if value="${cam != 'none'}">
+  <xacro:property name="c" value="${cams[cam]}"/>
+  <link name="camera_link">
+    <visual>
+      <origin xyz="-0.013 ${-c['py']} 0"/>
+      <geometry><box size="${c['box']}"/></geometry>
+    </visual>
+    <inertial>
+      <mass value="0.1"/>
+      <inertia ixx="1e-4" ixy="0" ixz="0" iyy="1e-4" iyz="0" izz="1e-4"/>
+    </inertial>
+  </link>
+  <joint name="camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+    <origin xyz="-0.15 0 0.07" rpy="0 ${pi} 0"/>
+  </joint>
+  <link name="camera_color_frame">
+    <inertial>
+      <mass value="0.001"/>
+      <inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/>
+    </inertial>
+  </link>
+  <joint name="camera_color_joint" type="fixed">
+    <parent link="camera_link"/>
+    <child link="camera_color_frame"/>
+    <origin xyz="0 ${c['dy']} 0"/>
+  </joint>
+  <link name="camera_color_optical_frame"/>
+  <joint name="camera_color_optical_joint" type="fixed">
+    <parent link="camera_color_frame"/>
+    <child link="camera_color_optical_frame"/>
+    <origin rpy="${-pi/2} 0 ${-pi/2}"/>
+  </joint>
+  <gazebo reference="camera_color_frame">
+    <sensor name="rear_camera" type="depth">
+      <always_on>true</always_on>
+      <update_rate>15</update_rate>
+      <camera>
+        <horizontal_fov>${c['hfov']}</horizontal_fov>
+        <image><width>848</width><height>480</height><format>R8G8B8</format></image>
+        <clip><near>0.02</near><far>10</far></clip>
+        <noise><type>gaussian</type><mean>0.0</mean><stddev>0.007</stddev></noise>
+      </camera>
+      <plugin name="rear_camera_plugin" filename="libgazebo_ros_camera.so">
+        <ros>
+          <remapping>camera/image_raw:=camera/color/image_raw</remapping>
+          <remapping>camera/image_raw/compressed:=camera/color/image_raw/compressed</remapping>
+          <remapping>camera/camera_info:=camera/color/camera_info</remapping>
+          <remapping>camera/depth/image_raw:=camera/aligned_depth_to_color/image_raw</remapping>
+          <remapping>camera/depth/camera_info:=camera/aligned_depth_to_color/camera_info</remapping>
+          <remapping>camera/points:=camera/depth/color/points</remapping>
+        </ros>
+        <camera_name>camera</camera_name>
+        <frame_name>camera_color_optical_frame</frame_name>
+        <min_depth>${c['zmin']}</min_depth>
+        <max_depth>6.0</max_depth>
+      </plugin>
+    </sensor>
+  </gazebo>
+  </xacro:if>
   </xacro:unless>
 
 </robot>
