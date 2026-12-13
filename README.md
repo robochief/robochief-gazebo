@@ -2,6 +2,12 @@
 
 Robochief in Gazebo Classic 11 (ROS 2 Humble).
 
+![The robot in the small warehouse](docs/warehouse.jpg)
+
+| The robot from behind: 2D lidar and rear RealSense | Its rear camera, with the docking tag on the wall (turned upright: it is mounted upside down) |
+|---|---|
+| ![Robot](docs/robot.jpg) | ![Rear camera](docs/rear_camera.jpg) |
+
 - `urdf/robochief.gazebo.xacro`: the sim robot, with robochief_description
   meshes and CAD wheel geometry (r = 0.05 m at 0.195 m). The omni wheels are
   modelled with anisotropic friction (no rollers).
@@ -25,5 +31,6 @@ Robochief in Gazebo Classic 11 (ROS 2 Humble).
   a sibling workspace and sourced before this one.
 - Humble: gazebo_ros_pkgs, gazebo_ros2_control, nav2, slam_toolbox.
 
-The robochief-nav2 stack runs on this robot in the same warehouse, with walking humans:
-`ros2 launch robochief_nav2_bringup warehouse.launch.py` (robochief-nav2 repo).
+The robochief-nav2 stack runs on this robot in the same warehouse, with the docking tag and
+optionally walking humans (`humans:=true`):
+`ros2 launch robochief_nav2_bringup warehouse.launch.py` ([robochief-nav2](https://gitlab.tu-dortmund.de/flw/robochief/robochief-nav2), with docking and waypoint GIFs).
