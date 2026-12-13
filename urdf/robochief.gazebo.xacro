@@ -120,6 +120,13 @@
         <parameters>$(find robochief_ros2_control)/config/controllers.yaml</parameters>
         <parameters>$(find robochief_gazebo)/config/controllers_sim.yaml</parameters>
       </plugin>
+      <!-- stamped ground truth for robochief_nav2_bringup's gazebo_truth.py (map -> odom) -->
+      <plugin name="ground_truth" filename="libgazebo_ros_p3d.so">
+        <ros><remapping>odom:=odom_gt</remapping></ros>
+        <body_name>base_link</body_name>
+        <frame_name>world</frame_name>
+        <update_rate>50</update_rate>
+      </plugin>
     </gazebo>
   </xacro:unless>
   <xacro:if value="${member}">
