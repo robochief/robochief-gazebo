@@ -8,7 +8,7 @@
        says 0.0485 / 0.165; which one the hardware really has is open. -->
   <!-- hardware: "gazebo" (gazebo_ros2_control) or "mock" (mock_components,
        robochief_formation's kinematic sim).
-       namespace: empty for the single-robot warehouse sim. Set (rc00, rc01..)
+       namespace: empty for the single-robot warehouse sim. Set (robot1, robot2..)
        for a formation member, which changes four things:
          - base_footprint root: the formation estimator publishes
            map -> <ns>/base_footprint (controllers run publish_tf false).
@@ -199,7 +199,7 @@
     </sensor>
   </gazebo>
 
-  <!-- Rear RealSense for docking, where rc08 has its D455: at the back edge of the top plate, facing
+  <!-- Rear RealSense for docking, where the robot carries a D455: at the back edge of the top plate, facing
        backward and upside down (base_link -> camera_link x -0.15, z 0.07, pitch pi). Names as
        realsense2_camera: camera_link, camera_color_optical_frame, /camera/color/image_raw.
        color + depth from one sensor: the depth has the colour camera's view and is clipped at the

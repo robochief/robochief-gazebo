@@ -1,7 +1,7 @@
-"""Robochief in the no-roof small warehouse + Nav2, goals from RViz.
+# Copyright 2026 TU Dortmund University
+# SPDX-License-Identifier: Apache-2.0
+"""RoboChief in the no-roof small warehouse + Nav2, goals from RViz.
 
-    source ~/Works/sim_ws/install/setup.bash
-    source ~/Works/robochief_ws/install/setup.bash
     ros2 launch robochief_gazebo robochief_nav2_sim.launch.py [localization:=amcl|slam|odom]
 
 localization (who publishes map->odom):

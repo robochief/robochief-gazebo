@@ -3,8 +3,8 @@
 <package format="3">
   <name>robochief_gazebo</name>
   <version>0.0.1</version>
-  <description>Robochief in Gazebo Classic: omni-wheel sim robot, warehouse world with Nav2 (AMCL / SLAM / odom), formation members and a payload mount plugin</description>
-  <maintainer email="aaronxavier999@gmail.com">Aaron Xavier</maintainer>
+  <description>RoboChief in Gazebo Classic: omni-wheel sim robot, warehouse world with Nav2 (AMCL / SLAM / odom), formation members and a payload mount plugin</description>
+  <maintainer email="aaron.xavier@tu-dortmund.de">Aaron Xavier</maintainer>
   <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
@@ -16,9 +16,12 @@
   <exec_depend>slam_toolbox</exec_depend>
   <exec_depend>gazebo_ros</exec_depend>
   <exec_depend>gazebo_ros2_control</exec_depend>
-  <!-- small_warehouse_world lives in the sibling sim_ws workspace; it is not a
-       rosdep-resolvable key, so it isn't declared here. Source
-       sim_ws/install/setup.bash before this workspace so it's on the path. -->
+  <exec_depend>controller_manager</exec_depend>
+  <exec_depend>joint_state_broadcaster</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>xacro</exec_depend>
+  <!-- Also needs small_warehouse_world, which is not a rosdep key: clone
+       github.com/FLW-TUDO/small-warehouse-world (ros2-devel) into the workspace. -->
 
   <export>
     <build_type>ament_cmake</build_type>

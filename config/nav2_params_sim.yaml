@@ -1,7 +1,6 @@
-# Nav2 params for the robochief in Gazebo (no_roof_small_warehouse).
+# Nav2 params for RoboChief in Gazebo (no_roof_small_warehouse).
 #
-# Derived from robochief_ros2_control/config/nav2_params.yaml (same MPPI-Omni +
-# rotation shim controller), with the real-robot sensing swapped out:
+# Stock Nav2 with the omni MPPI controller behind a rotation shim:
 #   - map->odom comes from AMCL on /scan, slam_toolbox, or a static TF at the
 #     spawn pose (localization:= arg of robochief_nav2_sim.launch.py).
 #     odom->base_link is omni_drive_controller's wheel odometry.

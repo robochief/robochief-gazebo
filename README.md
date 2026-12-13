@@ -1,36 +1,67 @@
 # robochief_gazebo
 
-Robochief in Gazebo Classic 11 (ROS 2 Humble).
+Simulation of RoboChief, a holonomic robot with three omni wheels, in Gazebo Classic 11 (ROS 2 Humble). The
+robot is driven by the same `OmniDriveController` as the real one and carries a 2D lidar and a rear depth camera.
 
-![The robot in the small warehouse](docs/warehouse.jpg)
+![RoboChief in the small warehouse](docs/warehouse.jpg)
 
-| The robot from behind: 2D lidar and rear RealSense | Its rear camera, with the docking tag on the wall (turned upright: it is mounted upside down) |
+| RoboChief from behind, with lidar and rear camera | View of the rear camera, with the docking tag (turned upright) |
 |---|---|
 | ![Robot](docs/robot.jpg) | ![Rear camera](docs/rear_camera.jpg) |
 
-- `urdf/robochief.gazebo.xacro`: the sim robot, with robochief_description
-  meshes and CAD wheel geometry (r = 0.05 m at 0.195 m). The omni wheels are
-  modelled with anisotropic friction (no rollers).
-  - `hardware:=gazebo|mock`
-  - `namespace:=` makes it a formation member: a `base_footprint` root,
-    namespaced gazebo_ros2_control, and `<ns>/odom_gt` ground truth instead of a lidar.
-- `robochief_warehouse.launch.py`: one robot with a 2D lidar in the
-  no-roof small warehouse world (`small_warehouse_world`, from sim_ws).
-  - `rear_camera:=d455|d435|d405|none`: rear RealSense for docking, mounted as on rc08
-- `robochief_nav2_sim.launch.py`: the warehouse with Nav2.
-  - `localization:=amcl|slam|odom`
-  - Map: `maps/warehouse.yaml`
-- `src/payload_mount.cpp`: model plugin that pins a payload to robots with
-  vertical revolute joints. Used by robochief_formation in `sim:=gazebo`.
+## Install
 
-**Requires**
-- robochief-ros2-control, branch `rc08-nav` (54b92d7 or later): the `use_gazebo`
-  GazeboSystem hardware branch in `description/robochief.ros2_control.xacro`.
-- robochief_description (meshes): gitlab.tu-dortmund.de/flw/robochief/robochief-description, `main`.
-- small_warehouse_world (github.com/FLW-TUDO/small-warehouse-world, `ros2-devel`), built in
-  a sibling workspace and sourced before this one.
-- Humble: gazebo_ros_pkgs, gazebo_ros2_control, nav2, slam_toolbox.
+```bash
+sudo apt install ros-humble-desktop ros-humble-gazebo-ros-pkgs ros-humble-gazebo-ros2-control
+mkdir -p ~/robochief_ws/src && cd ~/robochief_ws/src
+git clone https://github.com/robochief/robochief-ros2-control.git
+git clone https://github.com/robochief/robochief-description.git
+git clone https://github.com/robochief/robochief-gazebo.git
+git clone -b ros2-devel https://github.com/FLW-TUDO/small-warehouse-world.git
+cd ~/robochief_ws
+source /opt/ros/humble/setup.bash
+rosdep install --from-paths src --ignore-src -r -y
+colcon build --cmake-args -DCMAKE_BUILD_TYPE=Release
+source install/setup.bash
+```
 
-The robochief-nav2 stack runs on this robot in the same warehouse, with the docking tag and
-optionally walking humans (`humans:=true`):
-`ros2 launch robochief_nav2_bringup warehouse.launch.py` ([robochief-nav2](https://gitlab.tu-dortmund.de/flw/robochief/robochief-nav2), with docking and waypoint GIFs).
+## Run
+
+```bash
+ros2 launch robochief_gazebo robochief_warehouse.launch.py     # robot in the warehouse, drive it on /cmd_vel
+ros2 launch robochief_gazebo robochief_nav2_sim.launch.py      # the same with stock Nav2, goals from RViz
+```
+
+For the RoboChief navigation stack with docking, waypoints and walking people in this warehouse, use
+[robochief-nav2](https://github.com/robochief/robochief-nav2).
+
+| Launch argument | Values | Meaning |
+|---|---|---|
+| `rear_camera` (`robochief_warehouse`) | `d455`, `d435`, `d405`, `none` | RealSense model at the back of the robot |
+| `x`, `y`, `yaw` | `0.0` | Spawn pose |
+| `localization` (`robochief_nav2_sim`) | `amcl`, `slam`, `odom` | Where `map → odom` comes from |
+
+## Contents
+
+- `urdf/robochief.gazebo.xacro`: the simulated robot, with the meshes and wheel geometry of robochief_description.
+  The omni wheels are modelled by anisotropic friction, without rollers. `hardware:=gazebo|mock`; `namespace:=`
+  gives each robot of a group its own namespaced controllers and ground truth odometry.
+- `maps/warehouse.yaml`: occupancy map of the warehouse.
+- `src/payload_mount.cpp`: model plugin that attaches a payload to several robots through vertical revolute joints.
+
+## RoboChief repositories
+
+| Repository | Contents |
+|---|---|
+| [robochief-ros2-control](https://github.com/robochief/robochief-ros2-control) | Hardware interface, drive controller and robot bringup |
+| [robochief-description](https://github.com/robochief/robochief-description) | URDF and meshes |
+| [robochief-gazebo](https://github.com/robochief/robochief-gazebo) | Gazebo Classic simulation |
+| [robochief-nav2](https://github.com/robochief/robochief-nav2) | Nav2 bringup, docking, RViz panel |
+| [robochief-nav2-plugins](https://github.com/robochief/robochief-nav2-plugins) | Nav2 controller, planner and costmap plugins |
+
+Project page: [robochief.github.io](https://robochief.github.io)
+
+## License
+
+Copyright 2026 TU Dortmund University. Licensed under the [Apache License 2.0](LICENSE). The
+warehouse world is a separate repository under the MIT-0 license.

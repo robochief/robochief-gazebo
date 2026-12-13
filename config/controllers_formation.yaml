@@ -1,4 +1,4 @@
-# Controllers for namespaced Gazebo formation members (/rc00, /rc01, ...).
+# Controllers for namespaced Gazebo formation members (/robot1, /robot2, ...).
 #
 # '/**/' keys so one file serves every namespace (a bare 'controller_manager:'
 # only matches the root one). Wheel geometry is the sim robot's

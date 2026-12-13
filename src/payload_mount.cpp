@@ -1,3 +1,6 @@
+// Copyright 2026 TU Dortmund University
+// SPDX-License-Identifier: Apache-2.0
+
 // Mounts a payload model on robots with vertical pivots (revolute joints),
 // the way a real carrying rig is built.
 //
@@ -14,7 +17,7 @@
 // physics engine, hence a plugin. Attached to the payload model:
 //
 //   <plugin name="mount" filename="libpayload_mount.so">
-//     <robots>rc00 rc01</robots>        <!-- model names -->
+//     <robots>robot1 robot2</robots>        <!-- model names -->
 //     <robot_link>base_footprint</robot_link>
 //   </plugin>
 //

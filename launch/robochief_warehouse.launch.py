@@ -1,3 +1,5 @@
+# Copyright 2026 TU Dortmund University
+# SPDX-License-Identifier: Apache-2.0
 import os
 import re
 
@@ -12,8 +14,7 @@ from launch_ros.actions import Node
 
 
 def generate_launch_description():
-    # small_warehouse_world lives in the sibling sim_ws workspace — source
-    # sim_ws/install/setup.bash *before* this workspace so it's resolvable here.
+    # small_warehouse_world: github.com/FLW-TUDO/small-warehouse-world, branch ros2-devel
     warehouse_pkg = get_package_share_directory('small_warehouse_world')
     gazebo_pkg = get_package_share_directory('robochief_gazebo')
 
